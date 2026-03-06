@@ -1,0 +1,8 @@
+2026-03-06 17:46:45,675 INFO app.migrations: DB bootstrap completed; version=6
+2026-03-06 17:48:07,219 INFO app.migrations: No pending DB migrations (current=6)
+2026-03-06 17:48:07,676 INFO app.services.harici_service: Harici iş liste: worker=None site=None count=0
+2026-03-06 17:48:07,683 INFO app.services.harici_service: Harici iş liste: worker=None site=None count=0
+2026-03-06 17:48:07,689 INFO app.services.harici_service: Harici iş liste: worker=None site=None count=0
+2026-03-06 17:48:30,165 INFO app.services.maintenance_service: Database backup created at /home/thev4tibia/Masaüstü/Çalışma Alanı/İlksur Kayıt/YedekVeritabanı/yevmiye-2026.03.06-17.48.db
+2026-03-06 17:48:30,165 INFO app.migrations: No pending DB migrations (current=6)
+2026-03-06 17:48:30,166 INFO app.services.maintenance_service: DB migration completed; version=6, backup=/home/thev4tibia/Masaüstü/Çalışma Alanı/İlksur Kayıt/YedekVeritabanı/yevmiye-2026.03.06-17.48.db

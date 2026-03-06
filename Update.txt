@@ -1,0 +1,317 @@
+---
+
+Yapılanlar (2026-02-24)
+- Faz 1: Restore mekanizması tekilleştirildi (tek giriş noktası: context.conn_manager.restore_from_backup).
+  - app/services/maintenance_service.py: restore_backup_file kaldırıldı; DB_PATH üzerine doğrudan overwrite yolu kapatıldı.
+  - app/qt/backups_dialog.py: restore çağrısı ConnectionManager.restore_from_backup'a yönlendirildi.
+- Faz 2: Schema otoritesi tekilleştirildi (tek otorite: migrations.py).
+  - app/db.py: ensure_schema minimal bootstrap'a indirildi (yalnızca schema_version).
+  - app/migrations.py: boş DB için bootstrap_latest eklendi; apply_pending_migrations schema_version'ı garanti edip otorite oldu.
+  - app/context.py: uygulama açılışında apply_pending_migrations otomatik çalışacak şekilde bağlandı.
+
+
+Yapılanlar (2026-02-26)
+- Qt Kayıtlar sayfasına Çalışanlar sekmesi eklendi: listeleme + ekleme + düzenleme + silme.
+  - app/qt/kayitlar_page.py: yeni "Çalışanlar" tabı (mode='c'), Yeni Çalışan butonu, listele (calisan_service.list_all), sil (calisan_service.sil), düzenleme yönlendirme.
+  - app/qt/edit_dialogs.py: EditCalisanDialog eklendi (calisan_service.get_by_id/guncelle).
+
+- Tkinter (Tinker UI) kaldırıldı; uygulamanın varsayılan arayüzü Qt (PySide6) olarak standartlaştırıldı.
+  - main.py: giriş noktası Qt olacak şekilde güncellendi.
+  - requirements.txt: ttkbootstrap kaldırıldı.
+
+- Qt Kayıtlar sayfasında Excel dışa aktarma genişletildi.
+  - app/qt/kayitlar_page.py: Excel dışa aktarma artık Yevmiye + Ödemeler sekmelerinde kullanılabilir.
+  - app/services/export_rapor.py: sadece ödeme kaydı olan çalışanlar da export worker listesine dahil edilir; yevmiye/harici boş olsa bile ödemeler varsa sheet üretilir.
+
+- Qt: Ctrl+S kısayolu modal yokken aktif sayfaya göre kaydetmeyi tetikler (Yevmiye/Ödemeler).
+  - app/qt/main_window.py: stacked widget üzerinden aktif sayfa takibi + Ctrl+S yönlendirmesi.
+
+- Qt: Toplu Yapıştır / CSV İçe Aktar (Bulk Import) eklendi.
+  - app/qt/bulk_import_dialogs.py: Yevmiye/Ödemeler için Qt bulk import dialogları.
+  - app/qt/yevmiye_page.py, app/qt/odeme_page.py: "Toplu İçe Aktar" butonu ile dialog açma.
+
+- Qt dialog UX: Add dialoglarında <Escape> ile kapanma eklendi.
+  - app/qt/add_dialogs.py: AddCalisanDialog/AddSantiyeDialog keyPressEvent.
+
+- Qt: Bakım menüsü eklendi (parity) ve bakım aksiyonları menüden direkt tetiklenebilir hale getirildi.
+  - app/qt/main_window.py: Bakım menüsü (DB info, WAL checkpoint, VACUUM, migrasyon uygula, yedek tabloları temizle).
+
+- Qt: Yedek geri yükleme akışı parity için güncellendi (restore sonrası uygulama kapatılmaz, liste yenilenir).
+  - app/qt/backups_dialog.py: restore sonrası refresh + quit kaldırıldı.
+
+- Qt Kayıtlar: Taşeron Excel dışa aktarma butonu eklendi.
+  - app/qt/kayitlar_page.py: "Taşeron Excel" butonu (unvan="Taşeron", filtreli export).
+
+- Qt UX: Modal refocus parity eklendi (modal varken dışarı tıklayınca modal öne gelir ve focuslanır).
+  - app/qt/main_window.py: QApplication eventFilter + MouseButtonPress yakalama.
+
+- Qt bugfix: Modal refocus eventFilter, dialog içi tıklamaları yanlışlıkla consume ettiği için bazı dialog butonları çalışmıyordu; tıklama kaynağı tespiti `watched` widget üzerinden yapılarak düzeltildi.
+  - app/qt/main_window.py
+
+- Qt: Export akışı dialog ile ayrıştırıldı.
+  - app/qt/export_dialogs.py: ExportExcelDialog (filtreli export).
+  - app/qt/main_window.py: Dosya menüsündeki export aksiyonları dialog açar.
+
+- Qt: Genel lookup ekleme dialogu eklendi (guard: sadece santiyeler).
+  - app/qt/add_dialogs.py: AddLookupDialog(table, prompt, on_refresh_lookups, set_value).
+  - app/qt/yevmiye_page.py, app/qt/harici_isler_page.py: "Yeni Şantiye" akışı AddLookupDialog ile.
+
+- Qt parity: Yevmiye sayfasında toplu çalışan listesi için "Temizle" aksiyonu eklendi.
+  - app/qt/yevmiye_page.py
+
+- Qt parity: Kayıtlar > Harici Yevmiye sekmesinde çalışan seçilmemişse uyarı verilip liste boşaltılır.
+  - app/qt/kayitlar_page.py
+
+- Qt parity: Yevmiye toplu çalışan listesine eklemede duplicate kontrolü normalize edilerek standardize edildi.
+  - app/qt/yevmiye_page.py
+
+Yapılanlar (2026-02-19)
+- Restore orkestrasyonu UI'dan çıkarıldı ve workflow katmanına alındı.
+  - app/services/maintenance_workflows.py: restore_backup/backup_database/vacuum_database eklendi; swallow kaldırıldı; restore öncesi/sonrası generation logları eklendi.
+  - app/connection_manager.py: restore_from_backup generation++ + callback tetikleme; Tkinter'da refresh callback üzerinden çalışacak şekilde hazır.
+  - app/ui/main_window.py: restore akışı maintenance_workflows.restore_backup(...) çağrısına indirildi; manuel reconnect kaldırıldı; refresh artık conn_manager callback'i ile tetikleniyor.
+- Faz 2 başlangıcı (tek servis, incremental): Ödeme servisinde transaction kaldırma + use-case ile transaction boundary.
+  - app/services/odeme_service.py: commit/rollback/BEGIN temizlendi (transaction-free).
+  - app/use_cases/odeme_use_cases.py: add/update/delete use-case'leri (transaction owner: ctx.uow).
+  - app/ui/controllers/save_flows_controller.py, app/ui/dialogs/kayit_edit_dialogs.py, app/ui/controllers/kayitlar_controller.py: ödeme ekle/güncelle/sil akışları service yerine use-case'e yönlendirildi.
+
+- Faz 3: Global connection (context.conn) kaldırma + read path UoW(readonly=True) standardı.
+  - app/context.py: AppContext içindeki `conn` alanı kaldırıldı; bağlantı erişimi yalnızca `ctx.uow(readonly=...)` üzerinden.
+  - Tkinter UI: read çağrıları dar scope `with ctx.uow(readonly=True)` ile; UI içindeki `get_connection()` temizlendi.
+  - Qt UI: read çağrıları dar scope `with ctx.uow(readonly=True)` ile; write tarafında use-case veya `with ctx.uow()` ile bağlantı alındı; `_context.conn` temizlendi.
+  - Servisler: maintenance/calisan/santiye/harici/harici_yevmiye dahil commit/rollback/BEGIN temizliği (transaction boundary UoW).
+
+
+ Yapılanlar (2026-02-01)
+- Qt UI başlangıcı: Tkinter arayüz korunurken PySide6 + QFluentWidgets tabanlı yeni giriş noktası eklendi.
+  - main_qt.py: QApplication + AppContext ile Qt uygulamasını başlatır.
+  - app/qt/main_window.py: FluentWindow iskeleti, placeholder sayfalar, titleBar içine gömülü menü bar.
+- Görünüm altyapısı (JSON kalıcılık): Tema setleri ile görünüm ayarları yönetimi eklendi.
+  - app/qt/appearance/models.py: ThemeSet + AppearanceState (active/default/user_sets + favorite_set_ids)
+  - app/qt/appearance/store.py: ~/.config/kayit-app/appearance.json yükle/kaydet + core setler (Modern Açık/Koyu)
+  - app/qt/appearance/apply.py: theme (light/dark), font_scale, accent_color, corner_radius, density uygulaması (QSS)
+- Görüntü Ayarları (Qt): Tema setlerini görüntüleme/düzenleme/uygulama/varsayılan yap/kopyala/sil eklendi.
+  - app/qt/appearance/settings_dialog.py: set listesi, copy-on-edit (core set düzenleme -> user kopya), blok reset (tema/radius), set reset
+  - Reset iyileştirme: Reset işlemleri seçili setin light/dark durumuna göre doğru core baseline ile yapılır.
+  - Favoriler: Favori yap/çıkar + listede favorileri üstte gösterme.
+  - Set adı değiştirme: Set Adı alanı ile rename (core set rename -> user kopya).
+- Qt sekmeleri (işlevsel): Yevmiye/Ödemeler/Harici Yevmiye/Harici İşler için form sayfaları eklendi ve mevcut servis/controller katmanına bağlandı.
+  - app/qt/yevmiye_page.py, app/qt/odeme_page.py, app/qt/harici_yevmiye_page.py, app/qt/harici_isler_page.py
+  - app/qt/main_window.py: placeholder sayfalar yerine gerçek sayfalar
+- Qt Kayıtlar (MVP -> genişletildi): sekmeli Kayıtlar ekranı (Yevmiye/Ödemeler/Harici Yevmiye/Harici İşler) + filtre + sil/düzenle + CSV dışa aktarma + özet/net.
+  - app/qt/kayitlar_page.py: sekmeler, filtreler, silme/düzenleme (edit dialogları), CSV export, toplamlar (Yevmiye/Harici/Ödeme/Net)
+  - app/qt/edit_dialogs.py: Yevmiye/Ödeme/Harici Yevmiye/Harici İşler düzenleme dialogları
+- Qt dialogları: Yeni Çalışan / Yeni Şantiye ekleme eklendi ve sayfalardan açılıyor.
+  - app/qt/add_dialogs.py
+- Kaydet sonrası otomatik yenileme: form sayfalarından Kayıtlar sayfasının refresh edilmesi için callback bağlandı.
+- Bakım/Yedekleme (Qt): Yedekler, yedekleme politikası ve bakım araçları Qt menüsüne eklendi.
+  - Ayarlar > Yedekler... : yedek listeleme, yedek al, sil, geri yükle (restore sonrası uygulama kapanır)
+    - app/qt/backups_dialog.py
+  - Ayarlar > Yedekleme Politikası... : max_keep / max_age_days / and-or kombinasyonu
+    - app/qt/backup_policy_dialog.py
+  - Ayarlar > Bakım... : WAL checkpoint, VACUUM, migrasyonları yedek alarak uygula, migrasyon yedek tablolarını temizle, DB info
+    - app/qt/maintenance_dialog.py
+- Ayarlar > Opsiyonel Unique İndeksleri... : unique index / açıklama dahil / çakışmada açıklama zorunlu tercihleri (Yevmiye/Ödemeler/Harici)
+  - app/qt/unique_indexes_dialog.py
+- UX: Ağır işlemler (VACUUM, migrasyon, unique indeks uygulama, yedek listeleme/oluşturma/silme) artık UI'yi dondurmadan arkaplanda çalışır.
+  - app/qt/bg_worker.py + ilgili dialoglarda entegrasyon
+- UX: Hata mesajları sadeleştirildi; kısa özet + Detaylar (traceback) + Kopyala (panoya) desteği eklendi.
+  - app/qt/messagebox_utils.py
+- Görüntü Ayarları (Qt): core set üzerinde düzenleme (copy-on-edit) aktif seti otomatik değiştirmez; sadece "Uygula" aktif seti değiştirir. Ayrıca seçili/aktif/varsayılan seti gösteren durum satırı eklendi.
+  - app/qt/appearance/settings_dialog.py
+- Görüntü Ayarları (Qt): seçili set aktif setten farklıysa durum satırında "Önizleme" ibaresi gösterilir.
+  - app/qt/appearance/settings_dialog.py
+- Görüntü Ayarları (Qt): "Aktif Et" butonu yalnızca seçili set aktif setten farklıysa kullanılabilir.
+  - app/qt/appearance/settings_dialog.py
+- Görüntü Ayarları (Qt): pencere kapatılırken (Close) önizleme uygulanmışsa görünüm aktif sete geri alınır.
+  - app/qt/appearance/settings_dialog.py
+- Görüntü Ayarları (Qt): pencere X ile kapatıldığında da önizlemeden çıkılıp görünüm aktif sete geri alınır.
+  - app/qt/appearance/settings_dialog.py
+- Görüntü Ayarları (Qt): set listesinde seçim değiştikçe tema aktif seti değiştirmeden önizleme olarak uygulanır.
+  - app/qt/appearance/settings_dialog.py
+
+---
+
+Yapılanlar (2026-01-30)
+- UI refaktörü (modülerleştirme başlangıcı): main_window.py içindeki ortak yardımcılar ayrıştırıldı.
+  - app/ui/common/toast.py: toast / toast_in
+  - app/ui/common/async_runner.py: AsyncRunner (background iş çalıştırma + busy cursor)
+  - app/ui/common/treeview_sort.py: Treeview sıralama yardımcıları
+  - app/ui/main_window.py: yukarıdaki modüllere delegasyon (davranış korunarak)
+- UI iyileştirme: Global tema/stil uygulaması eklendi (ttkbootstrap + ttk stil ayarları).
+  - app/ui/common/theme.py: apply_theme
+  - app/ui/main_window.py: başlangıçta apply_theme(self)
+- Uygulama refaktörü (modülerlik): DB bağlantısı ve servisler AppContext içinde toplandı.
+  - app/context.py: AppContext + create_app_context
+  - main.py: context oluşturup MainWindow'a geçirir
+  - app/ui/main_window.py: servis/conn kurulumunu context'e devreder
+- UI refaktörü: Ayarlar dialogları ui/dialogs altına taşındı.
+  - app/ui/dialogs/unique_indexes_dialog.py
+  - app/ui/dialogs/backup_policy_dialog.py
+  - app/ui/dialogs/backups_dialog.py
+  - app/ui/main_window.py: dialog açma işlevleri delegasyon
+- UI refaktörü: Çalışan yönetimi dialogları ui/dialogs altına taşındı.
+  - app/ui/dialogs/calisan_dialogs.py
+  - app/ui/main_window.py: çalışan ekle/düzenle/sil delegasyon
+- UI refaktörü: Toplu içe aktarma (bulk import) akışları dialog + controller olarak ayrıldı.
+  - app/ui/controllers/yevmiye_bulk_import.py
+  - app/ui/controllers/odeme_bulk_import.py
+  - app/ui/dialogs/yevmiye_bulk_import_dialog.py
+  - app/ui/dialogs/odeme_bulk_import_dialog.py
+  - app/ui/main_window.py: _yevmiye_bulk_dialog delegasyon; payments_bulk_dialog eklendi/düzeltildi
+- UI refaktörü: Export dialogları ui/dialogs altına taşındı.
+  - app/ui/dialogs/export_excel_dialog.py
+  - app/ui/main_window.py: export_excel_dialog / export_taseron_dialog delegasyon
+- UI refaktörü: Kayıt düzenleme dialogları ui/dialogs altına taşındı.
+  - app/ui/dialogs/kayit_edit_dialogs.py
+  - app/ui/main_window.py: _open_edit_* metodları delegasyon
+- UI refaktörü: DB bilgi dialogu ui/dialogs altına taşındı.
+  - app/ui/dialogs/db_info_dialog.py
+  - app/ui/main_window.py: db_info_dialog delegasyon
+- UI refaktörü: Lookup ekleme dialogu ui/dialogs altına taşındı.
+  - app/ui/dialogs/lookup_dialogs.py
+  - app/ui/main_window.py: _add_lookup delegasyon
+ - UI refaktörü (maksimum modülerlik): Lookup yükleme ve Kayıtlar akışları controller katmanına alındı.
+   - app/ui/controllers/lookups_controller.py: load_lookups
+   - app/ui/controllers/kayitlar_controller.py: refresh / export_current_csv / seçili kayıt işlemleri
+   - app/ui/main_window.py: _load_lookups ve _kayitlar_* metodları delegasyon
+ - UI refaktörü (maksimum modülerlik): Kaydet akışları controller katmanına alındı.
+   - app/ui/controllers/save_flows_controller.py: yevmiye_kaydet / odeme_kaydet / harici_yevmiye_kaydet / harici_kaydet
+   - app/ui/main_window.py: _*_kaydet metodları delegasyon
+ - UI refaktörü (maksimum modülerlik): Yevmiye kaydet akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/yevmiye_save_view.py: YevmiyeSaveView
+   - app/ui/controllers/save_flows_controller.py: yevmiye_kaydet_v2(context, view)
+ - UI refaktörü (maksimum modülerlik): Ödeme kaydet akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/odeme_save_view.py: OdemeSaveView
+   - app/ui/controllers/save_flows_controller.py: odeme_kaydet_v2(context, view)
+ - UI refaktörü (maksimum modülerlik): Harici yevmiye kaydet akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/harici_yevmiye_save_view.py: HariciYevmiyeSaveView
+   - app/ui/controllers/save_flows_controller.py: harici_yevmiye_kaydet_v2(context, view)
+ - UI refaktörü (maksimum modülerlik): Harici iş kaydet akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/harici_is_save_view.py: HariciIsSaveView
+   - app/ui/controllers/save_flows_controller.py: harici_kaydet_v2(context, view)
+ - UI refaktörü (maksimum modülerlik): Lookup yükleme akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/lookups_view.py: LookupsView
+   - app/ui/controllers/lookups_controller.py: load_lookups_v2(context, view)
+ - UI refaktörü (maksimum modülerlik): Kayıtlar (listele/sil/CSV) akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/kayitlar_view.py: KayitlarView
+   - app/ui/controllers/kayitlar_controller.py: refresh_v2 / export_current_csv_v2 / delete_selected_v2
+ - UI refaktörü (maksimum modülerlik): Kayıtlar -> Düzenle akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/controllers/kayitlar_controller.py: edit_selected_v2(context, view)
+ - UI refaktörü (maksimum modülerlik): Kayıt düzenleme dialoglarında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/kayit_edit_dialogs_view.py: KayitEditDialogsView
+   - app/ui/dialogs/kayit_edit_dialogs.py: open_edit_*_dialog_v2(context, view, rec_id)
+ - UI refaktörü (maksimum modülerlik / B hedefi): Sekmelerde owner üzerine widget yazma azaltıldı (self.* widget modeli).
+   - app/ui/tabs/yevmiye_tab.py
+   - app/ui/tabs/odemeler_tab.py
+   - app/ui/tabs/harici_yevmiye_tab.py
+   - app/ui/tabs/harici_tab.py
+   - app/ui/tabs/kayitlar_tab.py
+ - UI refaktörü (maksimum modülerlik / B hedefi): save_flows_controller wrapper'ları tab view'ı kullanacak şekilde güncellendi (B modelinde owner widget bağımlılığı azalır).
+   - app/ui/controllers/save_flows_controller.py
+ - UI refaktörü (maksimum modülerlik / B hedefi): Çalışan dialoglarında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/calisan_dialogs_view.py: CalisanDialogsView
+   - app/ui/dialogs/calisan_dialogs.py: open_*_calisan_dialog_v2 / delete_selected_calisan_v2
+ - UI refaktörü (maksimum modülerlik / B hedefi): Yedekleme politikası dialogunda owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/backup_policy_dialog_view.py: BackupPolicyDialogView
+   - app/ui/dialogs/backup_policy_dialog.py: open_backup_policy_dialog_v2(context, view)
+ - UI refaktörü (maksimum modülerlik / B hedefi): Yedekler dialogunda owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/backups_dialog_view.py: BackupsDialogView
+   - app/ui/dialogs/backups_dialog.py: open_backups_dialog_v2(context, view)
+ - UI refaktörü (maksimum modülerlik / B hedefi): Excel/Taşeron export dialoglarında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/export_excel_dialog_view.py: ExportExcelDialogView
+   - app/ui/dialogs/export_excel_dialog.py: open_export_excel_dialog_v2 / open_export_taseron_dialog_v2
+ - UI refaktörü (maksimum modülerlik / B hedefi): Toplu içe aktarım (CSV/yapıştır) akışında owner bağımlılığı azaltıldı (context + ekran aracı).
+   - app/ui/views/bulk_import_view.py: BulkImportView
+   - app/ui/controllers/yevmiye_bulk_import.py: start_import_v2(context, view, data)
+   - app/ui/controllers/odeme_bulk_import.py: start_import_v2(context, view, data)
+ - UI düzeltme: Sekmelerdeki çalışan/şantiye dropdown'ları (combobox values) boş kalıyordu; load_lookups artık tab'ların cmb_* alanlarını da dolduruyor.
+   - app/ui/controllers/lookups_controller.py
+ - UI düzeltme: Veritabanı bakım menüsünde (WAL/VACUUM/Migrasyon) get_connection çağrısı NameError veriyordu; import eklendi.
+   - app/ui/main_window.py
+ - UI refaktörü (maksimum modülerlik / B hedefi): Legacy owner wrapper/fallback akışları kaldırıldı; yalnızca context+view (v2) akışları kaldı.
+   - app/ui/controllers/save_flows_controller.py (yevmiye_kaydet/odeme_kaydet/harici_* owner wrapper'ları kaldırıldı)
+   - app/ui/controllers/kayitlar_controller.py (owner tabanlı wrapper fonksiyonlar ve _make_view kaldırıldı)
+   - app/ui/main_window.py (legacy controller importları ve fallback çağrıları kaldırıldı)
+
+---
+
+Yapılanlar (2026-01-10)
+- Harici Yevmiye ve Harici İşler ayrıldı: ana sekmelerde ve Kayıtlar sekmesindeki iç notebok’ta ayrı sayfalar.
+- Harici İşler: yeni şema (calisan_id, santiye_id, "İş Kalemi", "Açıklama", "Birim", "Metraj", "Birim Fiyatı"), UI veri girişi, Kayıtlar’da yeni kolonlarla liste ve CSV export güncellemesi.
+- Net toplam güncellemesi: Kayıtlar sekmesinde Net = Toplam Yevmiye − Toplam Ödeme + Harici İşler Toplamı (Metraj×Birim Fiyatı).
+- Export güncellemeleri: Her çalışanda Harici İşler bloğu (Toplam formülleri), Analiz ve Özet sayfalarında Harici İşler toplamı dahil; Dosya menüsü ve Kayıtlar buton barında “Taşeron Export”.
+- Unique index/policy UI: Yevmiye/Ödemeler/Harici İşler için “Açıklama dahil” ve “Açıklama zorunlu” tercihler; karşılıklı dışlama kuralları; tercihler app_settings’te saklanır.
+- Log geliştirmeleri (INFO/DEBUG): Export akışları (başlangıç, kişi sayısı, kişi bazında satır sayıları, ödemeler satır sayısı, özet, tamamlanma), Unique index/policy UI kaydetme (seçimler ve başarı), Harici İşler servis liste/get_by_id, Kayıtlar sekmesinde toplamlar.
+- Migrasyonlar: v5 (yevmiyeler santiye_id FK dönüşümü) ve v6 (harici_isler oluşturma) için başlangıç/başarı logları.
+
+---
+
+Yapılanlar (2026-01-09)
+- parse_tl katılaştırıldı: hatalı girdilerde ValueError fırlatır, boş giriş 0.0 kabul edilir.
+  Dosya: app/utils.py
+- Güvenli yedekleme: _backup_db içinde SQLite backup API (conn.backup) kullanılacak şekilde güncellendi.
+  Öncesinde PRAGMA wal_checkpoint(FULL) uygulanıyor, hata halinde shutil.copy2 ile geri dönüş var.
+  Dosya: app/ui/main_window.py
+- Uygulama kapanışında DB bağlantısı temiz şekilde kapatılıyor (commit + close).
+  Dosya: app/ui/main_window.py
+
+Planlananlar (öncelik)
+- FK migrasyonunu açılışta kullanıcıya önermek ve onaylanırsa apply_pending_migrations çalıştırmak.
+- UI’daki kritik try/except: pass bloklarında en azından logger.warning/exception loglamak.
+- DB dosyasının konumunu kullanıcı veri dizinine taşıma ve mevcut dosyayı otomatik keşfedip taşıma.
+- Yedekleme temizlik politikasını (maksimum adet / gün) yapılandırılabilir hale getirmek.
+
+---
+
+Yapılanlar (2026-01-09)
+- Gelişmiş loglama: UI olayları (kaydet, toplu içe aktarma, export), yedekleme/VACUUM/WAL işlemleri ve servis katmanı (ekle/güncelle/sil/bulk) ayrıntılı biçimde loglanıyor. Kritik try/except bloklarında uyarı/exception logları eklendi.
+  Dosyalar: app/ui/main_window.py, app/services/yevmiye_service.py, app/services/odeme_service.py, app/services/calisan_service.py
+ - Log seviyesi ortam değişkeni ile ayarlanabilir (APP_LOG_LEVEL=DEBUG|INFO|WARNING|ERROR). Başlangıçta DB_PATH ve log_level app.log'a yazılıyor.
+  Dosya: main.py
+
+Notlar
+- Boş tutar girişleri (ör. tutar=) 0.0 olarak kabul edilmeye devam edecek.
+- Migrasyon açılışta otomatik tetiklenmeyecek; menüden isteğe bağlı.
+ 
+ ---
+ 
+ Yapılanlar (2026-01-09)
+ - Şema refaktörü: yevmiye -> yevmiyeler, harici_yevmiye -> harici_yevmiyeler. İlgili repository, service ve export kodları geriye dönük uyumla güncellendi.
+ - Yevmiye sütunu kaldırıldı; per-kayıt tutar tabloya yazılmıyor, çalışan fiyatı (calisanlar.yevmiye_fiyati) üzerinden türetiliyor.
+ - migrations.py: v2 eklendi (yeniden adlandırmalar ve Yevmiye sütununun düşürülmesi), apply_pending_migrations hedefi 2 yapıldı, yedek tablo temizliği v2 için genişletildi.
+ - db.py: Yeni kurulumlarda yevmiyeler ve harici_yevmiyeler oluşturulur; eski tablo varsa geriye dönük uyumluluk korunur; indexler güncellendi.
+ - services/export_rapor.py: Ana tablo adı dinamik çözülüyor (yevmiyeler/yevmiye), Yevmiye değeri calisanlar.yevmiye_fiyati üzerinden geliyor, harici tablo adı dinamik (harici_yevmiyeler/harici_yevmiye).
+ - ui/main_window.py: Excel export çağrısı ana tabloyu 'yevmiyeler' ile yapıyor; CSV dışa aktarma varsayılan dosya adları güncellendi; DB bilgi penceresinde kayıt sayısı yevmiyeler/yevmiye farkı gözetilerek hesaplanıyor.
+ - UI/Excel: Kayıtlar sekmesindeki Yevmiye listesinde ve Excel'de yevmiyeler sayfasında satır bazlı 'Yevmiye' sütunu kaldırıldı; fiyatlar Çalışanlar sekmesinde ve Excel Analiz bölümünde görülebilir.
+ 
+ Planlananlar
+ - Bakım menüsünden v2 migrasyonunu çalıştırarak eski veritabanlarını yeni şemaya taşımak.
+ - Gerekirse: Yevmiye giriş alanını kaldırma veya sadece bilgilendirme amaçlı gösterim olarak düzenleme kararı.
+
+ ---
+
+ Yapılanlar (2026-01-09)
+ - İşlemsel bütünlük: Tekil ve bulk eklemelerde hata halinde rollback garanti altına alındı.
+   Dosyalar: app/services/yevmiye_service.py, app/services/odeme_service.py, app/services/harici_service.py
+ - UI donmasını önleme: Yedekleme/VACUUM/WAL/Migrasyon ve toplu içe aktarmalar ayrı thread’de çalıştırılıyor; UI’da busy imleci gösteriliyor. Thread için ayrı DB bağlantısı açılıyor.
+   Dosya: app/ui/main_window.py
+ - Veri bütünlüğü (opsiyonel): Migrasyon v3 ile unique index’ler eklendi.
+   yevmiyeler/yevmiye: ("Tarih", calisan_id, COALESCE("Şantiye",''))
+   odemeler: ("Tarih", calisan_id, COALESCE("Ödeme Yöntemi",''), "Tutar")
+   Ek: odemeler("Ödeme Yöntemi") için ek indeks.
+   Dosya: app/migrations.py
+ - Yedekleme politikası: Yedek temizlik limiti APP_BACKUP_MAX_KEEP ortam değişkeni ile ayarlanabilir.
+   Dosya: app/services/maintenance_service.py
+
+ ---
+
+ Yapılanlar (2026-01-09)
+ - Ayarlar menüsü: Opsiyonel Unique İndeksler aç/kapat (menüden). İşlem onay ister ve arka planda çalışır.
+   Dosyalar: app/ui/main_window.py, app/services/maintenance_service.py
+ - Yedekleme Politikası (UI): Maks. yedek sayısı ve/veya maks. yaş (gün) aktif/pasif seçilebilir; ikisi aktifse "ve/veya" mantığı seçilebilir. Hiçbiri aktif değilse temizlik yapılmaz.
+   Dosyalar: app/ui/main_window.py, app/services/maintenance_service.py
+ - Yedekler listesi ve geri yükleme (UI): Yedekler listelenir, seçili yedek geri yüklenebilir; istenirse geri yüklemeden önce mevcut DB için otomatik yedek alınır.
+   Dosyalar: app/ui/main_window.py, app/services/maintenance_service.py
+ - Migrasyon v4: Uygulama ayarları tablosu (app_settings) eklendi; unique indeks tercihi ve yedekleme politikası burada saklanır. apply_pending_migrations hedefi 4 oldu.
+   Dosya: app/migrations.py

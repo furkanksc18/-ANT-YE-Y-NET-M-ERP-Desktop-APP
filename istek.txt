@@ -1,0 +1,63 @@
+1) “Modern Beyaz Ofis” (Clean Office)
+Hissiyat: Temiz, kurumsal, güven veren, veri yoğun ekranlarda ferah.
+Ne zaman iyi: Muhasebe/iş uygulamaları, gündüz kullanımı, uzun süre tablo bakma.
+Renk düzeni:
+Zemin: çok açık gri/beyaz kırığı
+Primary: sakin mavi
+Accent: seçili satır/sekme için tek vurgu
+Success: yeşil (az kullan)
+UI kuralı: Renk değil boşluk/padding modernlik sağlar. Butonlar fazla “parlak” olmasın.
+Preset adayları: litera, flatly, cosmo
+2) “Mavi Kurumsal” (Trust Blue)
+Hissiyat: Disiplinli, “iş ciddiyeti”, klasik kurumsal ama modern.
+Ne zaman iyi: Çok kullanıcı, çok menü, çok modül; “herkese uysun” teması.
+Renk düzeni:
+Primary: mavi
+Secondary: nötr gri
+Info: daha açık mavi (uyarı olmayan bilgilendirme)
+UI kuralı: Seçili tab/aktif alanlar maviyle anlaşılır olsun; geri kalanı nötr.
+Preset adayları: cosmo, sandstone (daha sıcak), journal (daha belirgin tipografi)
+3) “Finans Yeşili” (Ledger Green)
+Hissiyat: “para/hesap/defter” çağrışımı, pozitif ama kontrollü.
+Ne zaman iyi: Muhasebe ekranlarında (tahsilat/ödeme) başarı durumları çoksa.
+Renk düzeni:
+Primary: koyu olmayan yeşil
+Success: primary ile aynı aile (aşırı neon değil)
+Warning: amber (denge için)
+UI kuralı: Yeşili her yere sürme; primary buton + seçili satır gibi az yerde kullan.
+Preset adayları: minty (daha “fresh”), flatly (daha ciddi) + yeşil vurgu yaklaşımı
+4) “Monokrom + Tek Vurgu” (Ultra Modern Minimal)
+Hissiyat: Çok modern, sade, “ürün” hissi.
+Ne zaman iyi: Uygulamada çok renk karmaşası varsa, toparlamak için en iyi yaklaşım.
+Renk düzeni:
+Zemin: beyaz/gri skalası
+Metin: koyu gri
+Tek vurgu: mavi veya mor veya turkuaz (sadece seçili/primary)
+UI kuralı: Vurgu rengi yalnızca 3 yerde: primary buton, seçili satır, aktif tab.
+Preset adayları: litera, simplex
+5) “Koyu Modern” (Dark Pro)
+Hissiyat: Modern/teknik, gece kullanımında rahat.
+Ne zaman iyi: Uzun süre ekran başı, düşük ışık, “modern görünüm” beklentisi yüksek.
+Risk: tk.Text, Listbox gibi ttk dışı widget’lar koyuda sırıtır (gerekirse onları ayrıca boyarız).
+Renk düzeni:
+Zemin: koyu gri (tam siyah değil)
+Primary: mavi/cyan vurgu
+Danger: kırmızı (az)
+Preset adayları: darkly, superhero, cyborg
+6) “Amber Vurgu (Uyarı Odaklı)” (Operations)
+Hissiyat: Operasyonel, “dikkat/iş akışı” hissi; çok aksiyonlu ekranlarda iyi.
+Ne zaman iyi: Hata/uyarı/işlem durumu (başarılı/başarısız/bekliyor) sık görünüyorsa.
+Renk düzeni:
+Primary: nötr (gri/mavi)
+Warning/Accent: amber (sadece vurgu)
+UI kuralı: Amber sürekli olursa yorucu olur; yalnızca “vurgu” ve “warning” için.
+Preset adayları: sandstone (sıcak ton), yeti (daha yumuşak), flatly + amber vurgu
+
+
+[Nerede] (hangi pencere/sekme)
+[Ne yaptın] (hangi adımlar)
+[Beklenen / gerçekleşen]
+[Tema] (Açık/Koyu)
+
+bir seti değiştirip diğer sette de değişiklik yapıldıp iki seti de varsayılan hale dönüştürdüğümüzde butonlar kilitlenmiyor.
+bir set seçildiği anda ayarların önizleme şeklinde otomatik yansımasını istiyorum
